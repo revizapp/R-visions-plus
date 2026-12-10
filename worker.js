@@ -33,7 +33,7 @@ export default {
       }catch{return privateReply({ok:false},400);}
     }
     if(request.method!=="GET")return reply({error:{message:"Méthode non autorisée"}},405);
-    if(url.pathname==="/")return reply({service:"Revisions Plus",configured:!!env.YOUTUBE_API_KEY});
+    if(url.pathname==="/")return reply({service:"Revisions Plus",configured:!!env.YOUTUBE_API_KEY,revision:"revizapp-origin-v2"});
     if(url.pathname!=="/search")return reply({error:{message:"Route inconnue"}},404);
     const q=(url.searchParams.get("q")||"").trim().replace(/\s+/g," ");
     if(q.length<2||q.length>120)return reply({error:{message:"Recherche : 2 à 120 caractères"}},400);
