@@ -12,10 +12,24 @@ export default {
       try{
         if(Number(request.headers.get("Content-Length")||0)>2048)return privateReply({ok:false},413);
         const raw=await request.text();if(raw.length>2048)return privateReply({ok:false},413);
-        const {code}=JSON.parse(raw);if(typeof code!=="string"||code.length>128)return privateReply({ok:false},400);
+        const {code,token}=JSON.parse(raw);
+        const encToken=new TextEncoder();
+        const key=await crypto.subtle.importKey("raw",encToken.encode(env.CHEAT_ACCESS_CODE),{name:"HMAC",hash:"SHA-256"},false,["sign","verify"]);
+        const hex=buf=>Array.from(new Uint8Array(buf),v=>v.toString(16).padStart(2,"0")).join("");
+        if(typeof token==="string"){
+          const match=/^([a-f0-9]{32})\.([a-f0-9]{64})$/.exec(token);
+          if(!match)return privateReply({ok:false},403);
+          const signature=Uint8Array.from(match[2].match(/../g),v=>parseInt(v,16));
+          const valid=await crypto.subtle.verify("HMAC",key,signature,encToken.encode("rp-access-v1:"+match[1]));
+          return privateReply({ok:valid},valid?200:403);
+        }
+        if(typeof code!=="string"||code.length>128)return privateReply({ok:false},400);
         const enc=new TextEncoder();const a=new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(code))),b=new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(env.CHEAT_ACCESS_CODE)));
         let diff=0;for(let i=0;i<a.length;i++)diff|=a[i]^b[i];
-        return privateReply({ok:diff===0},diff===0?200:403);
+        if(diff!==0)return privateReply({ok:false},403);
+        const nonce=hex(crypto.getRandomValues(new Uint8Array(16)));
+        const signature=hex(await crypto.subtle.sign("HMAC",key,encToken.encode("rp-access-v1:"+nonce)));
+        return privateReply({ok:true,token:nonce+"."+signature},200);
       }catch{return privateReply({ok:false},400);}
     }
     if(request.method!=="GET")return reply({error:{message:"Méthode non autorisée"}},405);
