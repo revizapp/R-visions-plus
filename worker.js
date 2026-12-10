@@ -1,10 +1,23 @@
 export default {
   async fetch(request, env, ctx) {
     const origin = "https://joaquimtidjani.github.io";
-    const headers = {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"GET, OPTIONS","Vary":"Origin","Content-Type":"application/json; charset=utf-8"};
+    const headers = {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin","Content-Type":"application/json; charset=utf-8"};
     const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
     if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
     const url=new URL(request.url);
+    if(url.pathname==="/access" && request.method==="POST"){
+      const privateReply=(data,status)=>new Response(JSON.stringify(data),{status,headers:{...headers,"Cache-Control":"no-store"}});
+      if(request.headers.get("Origin")!==origin)return privateReply({ok:false},403);
+      if(!env.CHEAT_ACCESS_CODE)return privateReply({ok:false},503);
+      try{
+        if(Number(request.headers.get("Content-Length")||0)>2048)return privateReply({ok:false},413);
+        const raw=await request.text();if(raw.length>2048)return privateReply({ok:false},413);
+        const {code}=JSON.parse(raw);if(typeof code!=="string"||code.length>128)return privateReply({ok:false},400);
+        const enc=new TextEncoder();const a=new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(code))),b=new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(env.CHEAT_ACCESS_CODE)));
+        let diff=0;for(let i=0;i<a.length;i++)diff|=a[i]^b[i];
+        return privateReply({ok:diff===0},diff===0?200:403);
+      }catch{return privateReply({ok:false},400);}
+    }
     if(request.method!=="GET")return reply({error:{message:"Méthode non autorisée"}},405);
     if(url.pathname==="/")return reply({service:"Revisions Plus",configured:!!env.YOUTUBE_API_KEY});
     if(url.pathname!=="/search")return reply({error:{message:"Route inconnue"}},404);
