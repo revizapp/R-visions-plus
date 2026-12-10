@@ -1,13 +1,13 @@
 export default {
   async fetch(request, env, ctx) {
-    const origin = "https://joaquimtidjani.github.io";
+    const allowedOrigins = new Set(["https://joaquimtidjani.github.io","https://revizapp.github.io"]); const requestedOrigin = request.headers.get("Origin"); const origin = allowedOrigins.has(requestedOrigin) ? requestedOrigin : "https://revizapp.github.io";
     const headers = {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin","Content-Type":"application/json; charset=utf-8"};
     const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
     if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
     const url=new URL(request.url);
     if(url.pathname==="/access" && request.method==="POST"){
       const privateReply=(data,status)=>new Response(JSON.stringify(data),{status,headers:{...headers,"Cache-Control":"no-store"}});
-      if(request.headers.get("Origin")!==origin)return privateReply({ok:false},403);
+      if(!allowedOrigins.has(requestedOrigin))return privateReply({ok:false},403);
       if(!env.CHEAT_ACCESS_CODE)return privateReply({ok:false},503);
       try{
         if(Number(request.headers.get("Content-Length")||0)>2048)return privateReply({ok:false},413);
@@ -40,7 +40,7 @@ export default {
     if(!env.YOUTUBE_API_KEY)return reply({error:{message:"Clé YouTube non configurée sur Cloudflare"}},503);
     const cacheURL=new URL("/cache-search",url.origin);cacheURL.searchParams.set("q",q.toLowerCase());
     const cacheKey=new Request(cacheURL.toString());
-    const cached=await caches.default.match(cacheKey);if(cached)return cached;
+    const cached=await caches.default.match(cacheKey);if(cached){const h=new Headers(cached.headers);for(const [k,v] of Object.entries(headers))h.set(k,v);return new Response(cached.body,{status:cached.status,headers:h});}
     try{
       const params=new URLSearchParams({part:"snippet",type:"video",videoCategoryId:"10",videoEmbeddable:"true",maxResults:"12",q,key:env.YOUTUBE_API_KEY});
       const r=await fetch("https://www.googleapis.com/youtube/v3/search?"+params);
