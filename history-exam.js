@@ -1,4 +1,4 @@
-(()=>{
+window.addHistoryExam=()=>{
 const hist=DATA.find(s=>s.id==="hist");if(!hist)return;
 const chapters=[
 ["h-exam-methode","Oral d’histoire : méthode d’analyse des sources","Méthode générale de préparation (à confronter à la fiche méthodologique distribuée en classe). Identifier la nature, l’auteur, la date, le lieu, le destinataire et le contexte ; distinguer ce que montre la source de son interprétation ; organiser les arguments et justifier par des éléments précis ; discuter le point de vue, la portée et les limites. Pour une carte, lire titre, légende, échelle, date et figurés. Pour des statistiques, lire unités, période, population de référence et évolutions. Pour une affiche, examiner composition, symboles, texte, public et intention. Entraînement oral : 15 minutes de préparation et 15 minutes d’exposé. L’examen utilise une source inconnue.","Champ d’oral communiqué : méthode générale reformulée, fiche exacte du professeur non disponible.",[],[
@@ -87,4 +87,4 @@ const chapters=[
 let added=0;
 for(let [id,n,c,source,urls,rows] of chapters){let Q=rows.map(([m,a,b,d,e,why,l])=>({m,o:[a,b,d,e],e:why,level:l,topic:n}));hist.T.push({id,n,c,source,urls,Q,historyExam:true});for(let q of Q){hist.bank[q.level||0].push(q);added++}}
 window.historyExamAdded=added;
-})();
+};
