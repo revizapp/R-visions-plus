@@ -23,7 +23,7 @@ if((m=rem.match(/^(?:sin|cos|tan|lim|ln|log)(?![A-Za-z])/))){let n=mi(m[0]);n.se
 if(/[a-zA-Zα-ωΑ-Ω]/u.test(c)){out.push(mi(c));i++;continue}
 out.push(op(c));i++}
 return row(...out)}
-function expr(s){s=String(s).trim();let depth=0;for(let i=0;i<s.length;i++){if(s[i]==="("||s[i]==="{")depth++;else if(s[i]===")"||s[i]==="}")depth--;else if(s[i]==="/"&&depth===0)return wrap("mfrac",tokens(ungroup(s.slice(0,i))),expr(ungroup(s.slice(i+1))))}return tokens(s)}
+function expr(s){s=String(s).trim();let depth=0;for(let i=0;i<s.length;i++){if(s[i]==="("||s[i]==="{")depth++;else if(s[i]===")"||s[i]==="}")depth--;else if(depth===0&&"=≈→≤≥≠".includes(s[i]))return row(expr(s.slice(0,i)),op(s[i]),expr(s.slice(i+1)))}depth=0;for(let i=0;i<s.length;i++){if(s[i]==="("||s[i]==="{")depth++;else if(s[i]===")"||s[i]==="}")depth--;else if(depth===0&&i>0&&"+−-".includes(s[i])&&!/[^(]*\^$/.test(s.slice(0,i)))return row(expr(s.slice(0,i)),op(s[i]),expr(s.slice(i+1)))}depth=0;for(let i=0;i<s.length;i++){if(s[i]==="("||s[i]==="{")depth++;else if(s[i]===")"||s[i]==="}")depth--;else if(s[i]==="/"&&depth===0)return wrap("mfrac",expr(ungroup(s.slice(0,i))),expr(ungroup(s.slice(i+1))))}return tokens(s)}
 function math(n){let m=node("math");m.setAttribute("display","inline");m.append(n);return m}
 const group0="\\([^()\\n]*\\)",group1="\\((?:[^()\\n]|"+group0+")*\\)",group2="\\((?:[^()\\n]|"+group1+")*\\)";
 const exponent="(?:\\^(?:[+−-]?[0-9]+|[a-zA-Z]|"+group1+"|\\{[^{}]+\\})|"+supers+")?";
@@ -31,13 +31,13 @@ const atom="(?:[0-9]+(?:[.,][0-9]+)?|(?:sin|cos|tan|ln|log)"+group2+"|"+group2+"
 const factor="(?:[−-]?"+atom+"){1,16}";
 const frac=new RegExp("(?<![\\p{L}\\p{N}])("+factor+")\\s*\\/\\s*("+factor+")(?![\\p{L}\\p{N}])","gu");
 const limit=/\blim\s+([^\n;:!?]+?)\s+quand\s+([a-zA-Z])\s*→\s*([+−-]?(?:∞|\d+(?:[.,]\d+)?|[a-zA-Z])[⁺⁻]?)/g;
-const simple=new RegExp("(?<![\\p{L}\\p{N}])(?:[a-zA-Z]\\^"+ "(?:[+−-]?\\d+|[a-zA-Z]|"+group1+"|\\{[^{}]+\\})|[a-zA-Z0-9]"+supers+"|[a-zA-Z]"+subs+"|√(?:[a-zA-Z]|[0-9]+|"+group2+")|E[cmp](?![\\p{L}])|½)(?![\\p{L}])","gu");
+const simple=new RegExp("(?<![\\p{L}\\p{N}])(?:(?:\\d+(?:[.,]\\d+)?)?[a-zA-Z]\\^(?:[+−-]?\\d+|[a-zA-Z]|"+group1+"|\\{[^{}]+\\})|(?:\\d+(?:[.,]\\d+)?)?[a-zA-Z]"+supers+"|[0-9]+"+supers+"|[a-zA-Z]"+subs+"|√(?:"+group2+"|[0-9]+|[a-zA-Z])|E[cmp](?![\\p{L}])|½)(?![\\p{L}])","gu");
 function formatPlain(s,el){let matches=[];for(let m of s.matchAll(limit))matches.push({i:m.index,len:m[0].length,priority:0,render:()=>math(row(wrap("munder",mi("lim"),expr(m[2]+"→"+m[3])),expr(m[1])))});
 for(let m of s.matchAll(frac)){if(/^(?:m|km)\/(?:s|h)(?:²)?$/.test(m[0]))continue;if(/[A-Za-z]{4,}/.test(m[0].replace(/sin|cos|tan|log|lim/g,"")))continue;matches.push({i:m.index,len:m[0].length,priority:1,render:()=>math(wrap("mfrac",expr(ungroup(m[1])),expr(ungroup(m[2]))))})}
 for(let m of s.matchAll(simple))matches.push({i:m.index,len:m[0].length,priority:2,render:()=>math(expr(m[0]))});
 matches.sort((a,b)=>a.i-b.i||a.priority-b.priority||b.len-a.len);let pos=0;for(let x of matches){if(x.i<pos)continue;if(x.i>pos)el.append(document.createTextNode(s.slice(pos,x.i)));el.append(x.render());pos=x.i+x.len}if(pos<s.length)el.append(document.createTextNode(s.slice(pos)));}
 window.revizMathText=(el,value)=>{let s=String(value??"");el.replaceChildren();formatPlain(s,el);return el};
-window.revizMathApply=(root)=>{for(let el of root.querySelectorAll(".question,.answer,.course,.opt")){if(el.dataset.rpMath==="1"||el.childElementCount>0)continue;let s=el.textContent;if(!s||!/[\/^√²³⁴⁵⁶⁷⁸⁹⁰¹ⁿ₀₁₂₃½]|(?:\bE[cmp]\b)|(?:\blim\b)/.test(s))continue;el.dataset.rpMath="1";window.revizMathText(el,s)}};
+window.revizMathApply=(root)=>{for(let el of root.querySelectorAll(".question,.answer,.course,.opt")){if(el.childElementCount>0)continue;let s=el.textContent;if(el.dataset.rpMath===s)continue;if(!s||!/[\/^√²³⁴⁵⁶⁷⁸⁹⁰¹ⁿ₀₁₂₃½]|(?:\bE[cmp]\b)|(?:\blim\b)/.test(s))continue;el.dataset.rpMath=s;window.revizMathText(el,s)}};
 const style=document.createElement("style");style.textContent=".question math,.answer math,.course math,.opt math{font-size:1.12em;vertical-align:middle;margin:0 .1em;white-space:nowrap;max-width:100%}.question,.answer,.course,.opt{line-height:1.75;overflow-wrap:anywhere}.opt{min-height:44px}";document.head.append(style);
 const root=document.getElementById("app");if(root){let queued=false;const render=()=>{queued=false;window.revizMathApply(root)};new MutationObserver(()=>{if(!queued){queued=true;queueMicrotask(render)}}).observe(root,{childList:true,subtree:true});render()}
 })();
