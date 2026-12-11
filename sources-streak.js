@@ -153,7 +153,7 @@ let rent=500+i*25;numeric(T[3],l,"Pour un bail d’habitation au loyer mensuel d
 }
 }
 function deduplicateBank(s){let seen=new Set();const key=q=>String(q.q||q.m||"").normalize("NFKC").toLowerCase().replace(/[’‘]/g,"'").replace(/[«»“”]/g,"").replace(/\s+/g," ").replace(/[.?!]+$/,"").trim();let existing=new Set(s.bank.flat().filter(q=>q.o?.length>=2).map(key));for(let l=0;l<s.bank.length;l++){s.bank[l]=s.bank[l].map((q,i)=>({...q,originalIndex:q.originalIndex??i})).filter(q=>{let k=key(q);if(!k||seen.has(k)||!q.o&&existing.has(k))return false;if(q.o&&new Set(q.o.map(x=>String(x).trim().toLowerCase())).size!==q.o.length)return false;seen.add(k);return true})}}
-const coreQCMCounts=DATA.map(s=>{let added=expandCoreQCM(s);expandPracticeQCM(s);deduplicateBank(s);return {id:s.id,added,total:s.bank.flat().filter(q=>q.o).length}});window.coreQCMCounts=coreQCMCounts;
+const coreQCMCounts=DATA.map(s=>{let added=expandCoreQCM(s);expandPracticeQCM(s);deduplicateBank(s);return {id:s.id,added,total:s.bank.flat().filter(q=>q.o).length}});window.addHistoryExam?.();let hist=DATA.find(s=>s.id==="hist");if(hist){deduplicateBank(hist);let count=coreQCMCounts.find(x=>x.id==="hist");if(count)count.total=hist.bank.flat().filter(q=>q.o).length}window.coreQCMCounts=coreQCMCounts;
 
 const base=new Map(DATA.map(s=>[s.id,{T:[...s.T],bank:s.bank.map(b=>[...b])}]));
 const preferenceKey="rp-disabled-sources-v1";
