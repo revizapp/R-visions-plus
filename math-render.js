@@ -31,7 +31,7 @@ const atom="(?:[0-9]+(?:[.,][0-9]+)?|(?:sin|cos|tan|ln|log)"+group2+"|"+group2+"
 const factor="(?:[−-]?"+atom+"){1,16}";
 const frac=new RegExp("(?<![\\p{L}\\p{N}])("+factor+")\\s*\\/\\s*("+factor+")(?![\\p{L}\\p{N}])","gu");
 const limit=/\blim\s+([^\n;:!?]+?)\s+quand\s+([a-zA-Z])\s*→\s*([+−-]?(?:∞|\d+(?:[.,]\d+)?|[a-zA-Z])[⁺⁻]?)/g;
-const simple=new RegExp("(?<![\\p{L}\\p{N}])(?:(?:\\d+(?:[.,]\\d+)?)?[a-zA-Z]\\^(?:[+−-]?\\d+|[a-zA-Z]|"+group1+"|\\{[^{}]+\\})|(?:\\d+(?:[.,]\\d+)?)?[a-zA-Z]"+supers+"|[0-9]+"+supers+"|[a-zA-Z]"+subs+"|√(?:"+group2+"|[0-9]+|[a-zA-Z])|E[cmp](?![\\p{L}])|½)(?![\\p{L}])","gu");
+const simple=new RegExp("(?<![\\p{L}\\p{N}])(?:(?:\\d+(?:[.,]\\d+)?)?[a-zA-Z]{1,4}\\^(?:[+−-]?\\d+|[a-zA-Z]|"+group1+"|\\{[^{}]+\\})|(?:\\d+(?:[.,]\\d+)?)?[a-zA-Z]{1,4}"+supers+"|[0-9]+"+supers+"|[a-zA-Z]"+subs+"|√(?:"+group2+"|[0-9]+|[a-zA-Z])|E[cmp](?![\\p{L}])|½(?:[a-zA-Z]{1,4}"+exponent+")?)(?![\\p{L}])","gu");
 function formatPlain(s,el){let matches=[];for(let m of s.matchAll(limit))matches.push({i:m.index,len:m[0].length,priority:0,render:()=>math(row(wrap("munder",mi("lim"),expr(m[2]+"→"+m[3])),expr(m[1])))});
 for(let m of s.matchAll(frac)){if(/^(?:m|km)\/(?:s|h)(?:²)?$/.test(m[0]))continue;if(/[A-Za-z]{4,}/.test(m[0].replace(/sin|cos|tan|log|lim/g,"")))continue;matches.push({i:m.index,len:m[0].length,priority:1,render:()=>math(wrap("mfrac",expr(ungroup(m[1])),expr(ungroup(m[2]))))})}
 for(let m of s.matchAll(simple))matches.push({i:m.index,len:m[0].length,priority:2,render:()=>math(expr(m[0]))});
