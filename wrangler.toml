@@ -2,3 +2,14 @@ name = "r-visions-plus"
 main = "worker.js"
 compatibility_date = "2026-12-10"
 workers_dev = true
+
+[ai]
+binding = "AI"
+
+[[durable_objects.bindings]]
+name = "AI_BUDGET"
+class_name = "AIBudget"
+
+[[migrations]]
+tag = "v1-ai-budget"
+new_sqlite_classes = ["AIBudget"]
